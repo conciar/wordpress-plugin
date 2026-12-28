@@ -39,6 +39,15 @@ The API accepts `http://` sites only on localhost, `*.localhost` and `*.test`. B
 Action Scheduler (WooCommerce → Status → Scheduled actions, group `conciar`); problems are in the
 WooCommerce logs, source `conciar`.
 
+## Branches
+
+- `develop`: new work. Branch from it and open the pull request against it.
+- `main`: what is released. It takes `develop`, or a `hotfix/...` branch made from `main` for something
+  that can't wait. Merge a hotfix into `develop` as well.
+
+Merge `develop` into `main` with a merge commit, not a squash: the next version number is worked out
+from the separate commit messages.
+
 ## Tests and releases
 
     scripts/build.sh v0.0.0

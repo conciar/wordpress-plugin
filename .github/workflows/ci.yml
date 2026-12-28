@@ -2,7 +2,7 @@ name: CI/CD
 
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
   pull_request:
   workflow_dispatch:
 
@@ -53,12 +53,38 @@ jobs:
       - name: Install it and use it
         run: tests/smoke.sh "${{ matrix.wordpress }}" "${{ matrix.woocommerce }}"
 
+  # The one check that main and develop require. New work reaches main through develop; only a
+  # hotfix/... branch goes there directly.
+  ready:
+    name: Ready to merge
+    needs: test
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Tests passed
+        env:
+          RESULT: ${{ needs.test.result }}
+        run: test "$RESULT" = success
+
+      - name: Into main only from develop or hotfix/...
+        if: github.event_name == 'pull_request' && github.base_ref == 'main'
+        env:
+          HEAD: ${{ github.head_ref }}
+          FROM: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          if [ "$FROM" = "$GITHUB_REPOSITORY" ] && [[ "$HEAD" = develop || "$HEAD" = hotfix/* ]]; then
+            exit 0
+          fi
+          echo "::error::Open this pull request against develop. Only develop and hotfix/... go into main."
+          exit 1
+
   # Pushed to main and the tests pass → the next version (scripts/next-version.sh): a tag and a
   # GitHub release with conciar.zip. The newest one is always at
   # https://github.com/conciar/wordpress-plugin/releases/latest/download/conciar.zip
   # A commit message with [skip release] is tested only; it goes out with the next release.
   release:
-    needs: test
+    needs: ready
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && !contains(github.event.head_commit.message, '[skip release]')
     runs-on: ubuntu-latest
     timeout-minutes: 10
