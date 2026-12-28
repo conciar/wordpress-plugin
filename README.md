@@ -6,6 +6,8 @@ Booking pages, lead forms and WooCommerce sync for [Conciar](https://conciar.com
 
 **[Download the newest version](https://github.com/conciar/wordpress-plugin/releases/latest/download/conciar.zip)**, then upload it in WordPress under Plugins → Add New Plugin → Upload Plugin. The [manual](https://docs.conciar.com/en/manage/wordpress) explains the rest.
 
+Everything else about Conciar is on **[docs.conciar.com](https://docs.conciar.com)**: setting up your business, online booking, products, and the API.
+
 ## Code
 
 | File | What it does |
