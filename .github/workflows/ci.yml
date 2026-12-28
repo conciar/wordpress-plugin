@@ -42,8 +42,19 @@ jobs:
         with:
           php-version: ${{ matrix.php }}
           extensions: mysqli, sodium, gd, intl
-          tools: wp-cli
           coverage: none
+
+      # Not through setup-php: that goes on without wp-cli when the download fails.
+      - name: Install wp-cli
+        env:
+          VERSION: 3.0.1
+          SHA256: 9fa301a5a49818abc77f5a0c70656978487cefc53150c1abc3ac2562d733a161
+        run: |
+          curl -fsSL --retry 5 --retry-all-errors --connect-timeout 10 --max-time 60 -o "$RUNNER_TEMP/wp" \
+            "https://github.com/wp-cli/wp-cli/releases/download/v$VERSION/wp-cli-$VERSION.phar"
+          echo "$SHA256  $RUNNER_TEMP/wp" | sha256sum -c
+          sudo install -m 755 "$RUNNER_TEMP/wp" /usr/local/bin/wp
+          wp --version
 
       - name: PHP syntax
         run: find . -name '*.php' -print0 | xargs -0 -n1 php -l
