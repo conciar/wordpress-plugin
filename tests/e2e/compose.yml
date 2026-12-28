@@ -1,0 +1,53 @@
+# A WordPress with WooCommerce for the browser tests: http://localhost:8096, thrown away afterwards.
+name: conciar-wordpress-e2e
+
+x-wordpress: &wordpress
+  environment:
+    WORDPRESS_DB_HOST: db
+    WORDPRESS_DB_USER: root
+    WORDPRESS_DB_PASSWORD: root
+    WORDPRESS_DB_NAME: wordpress
+    WORDPRESS_DEBUG: '1'
+    WORDPRESS_CONFIG_EXTRA: |
+      define( 'CONCIAR_API_URL', '${CONCIAR_API_URL}' );
+      define( 'CONCIAR_WIDGET_URL', 'http://localhost:8097/conciar-widget.iife.js' );
+      define( 'WP_DEBUG_LOG', true );
+      define( 'WP_DEBUG_DISPLAY', false );
+      define( 'DISABLE_WP_CRON', true );
+  # The API runs on this computer; inside a container its name has to lead there too.
+  extra_hosts: ['${CONCIAR_API_HOST:-api.conciar.local}:host-gateway']
+  volumes:
+    - site:/var/www/html
+
+services:
+  db:
+    image: mysql:8.4
+    environment: { MYSQL_ROOT_PASSWORD: root, MYSQL_DATABASE: wordpress }
+    tmpfs: /var/lib/mysql
+    healthcheck: { test: mysqladmin ping -h127.0.0.1 -proot, interval: 2s, retries: 60 }
+
+  wordpress:
+    <<: *wordpress
+    image: wordpress:php8.3-apache
+    ports: ['127.0.0.1:8096:80']
+    depends_on: { db: { condition: service_healthy } }
+
+  # Stays up so that every wp-cli command is an exec and not a new container.
+  cli:
+    <<: *wordpress
+    image: wordpress:cli-php8.3
+    user: '33:33'
+    entrypoint: ['sleep', 'infinity']
+    depends_on: [wordpress]
+    volumes:
+      - site:/var/www/html
+      - ./local/cache:/cache
+      - ../../dist:/dist:ro
+    configs:
+      - { source: php, target: /usr/local/etc/php/conf.d/memory.ini }
+
+configs:
+  php: { content: 'memory_limit = 512M' }
+
+volumes:
+  site:

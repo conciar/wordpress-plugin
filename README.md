@@ -62,6 +62,8 @@ Every push to `main` that passes becomes the next version, with a tag and a rele
 minor version, `feat!:` the major, anything else the patch. Add `[skip release]` to the commit message
 to leave it for the next one. The version numbers in the files are filled in by `scripts/build.sh`.
 
+`tests/e2e/run.sh` tries the plugin in a real browser (Playwright): connecting, the booking pages, the lead form, and a WooCommerce order. It needs Docker, Node, the widget's source and a Conciar API on your own computer, so it does not run in CI. Copy `tests/e2e/.env.example` to `tests/e2e/.env` first.
+
 ## WordPress.org
 
 `.wordpress-org/` has the icon, banner and screenshots of the listing; `readme.txt` has its text. Add a

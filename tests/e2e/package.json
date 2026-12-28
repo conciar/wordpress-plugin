@@ -1,0 +1,12 @@
+{
+  "name": "conciar-wordpress-e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "./run.sh",
+    "report": "playwright show-report local/report"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
+  }
+}
