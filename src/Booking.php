@@ -47,7 +47,8 @@ class Booking {
 			'before'
 		);
 		wp_register_style( 'conciar-widget', false, array(), CONCIAR_VERSION );
-		wp_add_inline_style( 'conciar-widget', '.conciar-widget iframe{border:0;max-width:100%}' );
+		// The form takes the height of its box and scrolls inside it; without one it would be 150px.
+		wp_add_inline_style( 'conciar-widget', '.conciar-widget iframe{border:0;max-width:100%}.conciar-widget[data-widget-type="professional-lead-form"]{height:700px;max-height:90vh}' );
 		add_shortcode( 'conciar', array( self::class, 'render' ) );
 
 		wp_register_script( 'conciar-block', plugins_url( 'assets/block.js', CONCIAR_FILE ), array( 'wp-blocks', 'wp-element', 'wp-block-editor', 'wp-components', 'wp-i18n' ), CONCIAR_VERSION, true );

@@ -70,6 +70,9 @@ This plugin needs a Conciar account and connects to Conciar (conciar.com).
 
 == Changelog ==
 
+= 1.0.2 =
+* The lead form is shown at its full height instead of only the top of it.
+
 = 1.0.1 =
 * Checked and cleaned up for the WordPress.org directory.
 
