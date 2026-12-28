@@ -139,7 +139,7 @@ class Booking {
 		}
 		check_admin_referer( 'conciar_page' );
 
-		$type = isset( $_POST['type'] ) ? sanitize_key( $_POST['type'] ) : '';
+		$type = isset( $_POST['type'] ) ? sanitize_key( wp_unslash( $_POST['type'] ) ) : '';
 		if ( ! self::available( $type ) ) {
 			Admin::back( __( 'Your Conciar package does not include this.', 'conciar' ) );
 		}

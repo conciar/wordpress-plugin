@@ -59,20 +59,20 @@ class Admin {
 		}
 	}
 
-	private static function guard( $action ) {
+	private static function only_admins() {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'You are not allowed to do this.', 'conciar' ), 403 );
 		}
-		check_admin_referer( $action );
 	}
 
 	// ---------------------------------------------------------------- actions
 
 	public static function save() {
-		self::guard( 'conciar_settings' );
+		self::only_admins();
+		check_admin_referer( 'conciar_settings' );
 
 		$old   = get_option( 'conciar_settings', array() );
-		$owner = isset( $_POST['owner'] ) ? sanitize_key( $_POST['owner'] ) : '';
+		$owner = isset( $_POST['owner'] ) ? sanitize_key( wp_unslash( $_POST['owner'] ) ) : '';
 		$new   = array(
 			'owner'  => in_array( $owner, array( 'conciar', 'woocommerce' ), true ) ? $owner : '',
 			'orders' => isset( $_POST['orders'] ) ? 'yes' : 'no',
@@ -103,7 +103,8 @@ class Admin {
 	}
 
 	public static function refresh() {
-		self::guard( 'conciar_refresh' );
+		self::only_admins();
+		check_admin_referer( 'conciar_refresh' );
 		$account = Account::refresh();
 		if ( is_wp_error( $account ) ) {
 			self::back( $account->get_error_message() );
@@ -112,7 +113,8 @@ class Admin {
 	}
 
 	public static function sync() {
-		self::guard( 'conciar_sync' );
+		self::only_admins();
+		check_admin_referer( 'conciar_sync' );
 		if ( class_exists( 'WooCommerce' ) && Account::feature( 'catalogue' ) ) {
 			Woo\Catalogue::start();
 			as_enqueue_async_action( Woo\Stock::PULL, array(), 'conciar' );
@@ -124,14 +126,20 @@ class Admin {
 
 	private static function form( $action, $label, $class = 'button', $fields = '' ) {
 		printf(
-			'<form method="post" action="%s" style="display:inline-block;margin-right:8px"><input type="hidden" name="action" value="%s">%s%s<button class="%s">%s</button></form>',
+			'<form method="post" action="%s" style="display:inline-block;margin-right:8px"><input type="hidden" name="action" value="%s">',
 			esc_url( admin_url( 'admin-post.php' ) ),
-			esc_attr( $action ),
-			wp_nonce_field( $action, '_wpnonce', true, false ), // phpcs:ignore WordPress.Security.EscapeOutput
-			$fields, // phpcs:ignore WordPress.Security.EscapeOutput -- built and escaped below.
-			esc_attr( $class ),
-			esc_html( $label )
+			esc_attr( $action )
 		);
+		wp_nonce_field( $action );
+		echo wp_kses(
+			$fields,
+			array(
+				'input'  => array( 'type' => true, 'name' => true, 'value' => true ),
+				'select' => array( 'name' => true, 'aria-label' => true ),
+				'option' => array( 'value' => true ),
+			)
+		);
+		printf( '<button class="%s">%s</button></form>', esc_attr( $class ), esc_html( $label ) );
 	}
 
 	public static function page() {

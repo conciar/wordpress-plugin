@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name:       Conciar
- * Plugin URI:        https://conciar.com
+ * Plugin URI:        https://docs.conciar.com/en/manage/wordpress
  * Description:       Connect your website to Conciar: booking pages for hotels, studios and restaurants, lead forms for professionals, and products, stock and orders for WooCommerce shops.
  * Version:           1.0.0
  * Requires at least: 6.4

@@ -62,6 +62,15 @@ Every push to `main` that passes becomes the next version, with a tag and a rele
 minor version, `feat!:` the major, anything else the patch. Add `[skip release]` to the commit message
 to leave it for the next one. The version numbers in the files are filled in by `scripts/build.sh`.
 
+## WordPress.org
+
+`.wordpress-org/` has the icon, banner and screenshots of the listing; `readme.txt` has its text. Add a
+line to the changelog in `readme.txt` with each change a merchant notices.
+
+Once the plugin is approved there, every release is published too (`scripts/wordpress-org.sh`). That
+needs two repository secrets: `WORDPRESS_ORG_USERNAME` and `WORDPRESS_ORG_SVN_PASSWORD`. The second is
+the separate SVN password from the WordPress.org profile, not the one to sign in with.
+
 ## License
 
 GPL-2.0-or-later, see `LICENSE`.
