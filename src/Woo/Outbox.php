@@ -44,7 +44,8 @@ class Outbox {
 		update_option( 'conciar_db', '1' );
 	}
 
-	// phpcs:disable WordPress.DB
+	// Our own table, read right before it is used: no cache.
+	// phpcs:disable WordPress.DB.DirectDatabaseQuery
 
 	/** An order changed. Every change gets its own row, so one made while sending isn't lost. */
 	public static function order( $order_id ) {
@@ -76,13 +77,13 @@ class Outbox {
 
 	public static function order_ids() {
 		global $wpdb;
-		return array_map( 'intval', $wpdb->get_col( 'SELECT DISTINCT object_id FROM ' . self::table() . " WHERE kind = 'order'" ) );
+		return array_map( 'intval', $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT object_id FROM %i WHERE kind = 'order'", self::table() ) ) );
 	}
 
 	/** Corrections of one product that Conciar doesn't have yet. */
 	public static function pending_delta( $product_id ) {
 		global $wpdb;
-		return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT SUM(delta) FROM ' . self::table() . " WHERE kind = 'stock' AND object_id = %d", $product_id ) );
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT SUM(delta) FROM %i WHERE kind = 'stock' AND object_id = %d", self::table(), $product_id ) );
 	}
 
 	public static function forget_order( $order_id ) {
@@ -93,14 +94,14 @@ class Outbox {
 	public static function clear() {
 		global $wpdb;
 		if ( '1' === get_option( 'conciar_db' ) ) {
-			$wpdb->query( 'DELETE FROM ' . self::table() );
+			$wpdb->query( $wpdb->prepare( 'DELETE FROM %i', self::table() ) );
 		}
 	}
 
 	private static function done( array $ids ) {
 		global $wpdb;
-		if ( $ids ) {
-			$wpdb->query( 'DELETE FROM ' . self::table() . ' WHERE id IN (' . implode( ',', array_map( 'intval', $ids ) ) . ')' );
+		foreach ( $ids as $id ) {
+			$wpdb->delete( self::table(), array( 'id' => $id ), array( '%d' ) );
 		}
 	}
 
@@ -124,7 +125,7 @@ class Outbox {
 		global $wpdb;
 		$ok = true;
 		while ( $ok ) {
-			$rows = $wpdb->get_results( 'SELECT * FROM ' . self::table() . " WHERE kind = 'stock' ORDER BY id LIMIT 100" );
+			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE kind = 'stock' ORDER BY id LIMIT 100", self::table() ) );
 			if ( ! $rows ) {
 				break;
 			}
@@ -157,7 +158,7 @@ class Outbox {
 
 	private static function send_orders() {
 		global $wpdb;
-		$rows = $wpdb->get_results( 'SELECT id, object_id FROM ' . self::table() . " WHERE kind = 'order' ORDER BY id LIMIT 1000" );
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT id, object_id FROM %i WHERE kind = 'order' ORDER BY id LIMIT 1000", self::table() ) );
 		$by   = array();
 		foreach ( $rows as $row ) {
 			$by[ $row->object_id ][] = $row->id;

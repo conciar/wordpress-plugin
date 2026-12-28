@@ -85,6 +85,8 @@ jobs:
   # A commit message with [skip release] is tested only; it goes out with the next release.
   release:
     needs: ready
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && !contains(github.event.head_commit.message, '[skip release]')
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -123,3 +125,31 @@ jobs:
           git push origin "refs/tags/$TAG"
           gh release create "$TAG" dist/conciar.zip --title "$TAG" --notes-file notes.md --verify-tag \
             || { git push origin ":refs/tags/$TAG"; exit 1; }
+
+  # The same version in the WordPress.org directory. Does nothing until the secrets exist: they can
+  # only be made once WordPress.org has approved the plugin.
+  wordpress-org:
+    name: WordPress.org
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: wordpress-org
+      cancel-in-progress: false
+    env:
+      SVN_USERNAME: ${{ secrets.WORDPRESS_ORG_USERNAME }}
+      SVN_PASSWORD: ${{ secrets.WORDPRESS_ORG_SVN_PASSWORD }}
+    steps:
+      - if: env.SVN_PASSWORD == ''
+        run: echo "::notice::Not published on WordPress.org, WORDPRESS_ORG_USERNAME and WORDPRESS_ORG_SVN_PASSWORD are not set."
+
+      - if: env.SVN_PASSWORD != ''
+        uses: actions/checkout@v7
+
+      - if: env.SVN_PASSWORD != ''
+        env:
+          TAG: ${{ needs.release.outputs.tag }}
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq subversion
+          scripts/build.sh "$TAG"
+          scripts/wordpress-org.sh "$TAG"

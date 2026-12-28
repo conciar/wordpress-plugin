@@ -12,12 +12,16 @@ Connect your website to Conciar: booking pages, lead forms, and products, stock 
 
 == Description ==
 
-Sign in with your Conciar account and choose your business. What you can use depends on your Conciar packages.
+[Conciar](https://conciar.com) is software to run a shop, hotel, studio, restaurant or professional practice. This plugin connects your WordPress site to it.
+
+You need a Conciar account. Sign in with it and choose your business. What you can use depends on the packages you have at Conciar.
 
 * **Hotel, Studio, Restaurant:** a page where visitors book a room, an appointment or a table.
 * **Professional:** your Conciar lead forms on your site. Paid WooCommerce orders are recorded in Conciar.
 * **Studio:** paid WooCommerce orders are recorded in Conciar.
 * **Store:** products, stock and orders are kept in sync with WooCommerce. You choose where you manage your products: in WooCommerce or in Conciar. Conciar counts the stock for your till and your web shop together.
+
+The [manual](https://docs.conciar.com/en/manage/wordpress) explains everything step by step. The source code is on [GitHub](https://github.com/conciar/wordpress-plugin).
 
 Use the "Conciar" block, or the shortcode `[conciar type="hotel"]`. Types: `hotel`, `studio`, `restaurant`, `form`. Options: `button` (its text), `open="yes"` (open right away) and, for forms, `form` (its number).
 
@@ -49,6 +53,12 @@ By SKU, once. After that they stay linked, also when you change the SKU. A produ
 
 No. The payment was made in your web shop, so refund it there. Conciar then follows.
 
+== Screenshots ==
+
+1. Connect your site. You sign in on Conciar, not here.
+2. Make pages for your visitors, and choose where you manage your products.
+3. The Conciar block in the editor.
+
 == External services ==
 
 This plugin needs a Conciar account and connects to Conciar (conciar.com).
@@ -59,6 +69,9 @@ This plugin needs a Conciar account and connects to Conciar (conciar.com).
 [Terms](https://conciar.com/terms) and [privacy policy](https://conciar.com/privacy).
 
 == Changelog ==
+
+= 1.0.1 =
+* Checked and cleaned up for the WordPress.org directory.
 
 = 1.0.0 =
 * First version.

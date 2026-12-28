@@ -13,5 +13,5 @@ foreach ( array( 'conciar_tokens', 'conciar_account', 'conciar_settings', 'conci
 	delete_option( $conciar_option );
 }
 
-// phpcs:ignore WordPress.DB
-$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}conciar_outbox" );
+// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $wpdb->prefix . 'conciar_outbox' ) );
