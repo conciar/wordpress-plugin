@@ -1,3 +1,5 @@
+![Conciar for WordPress and WooCommerce](.github/banner.jpg)
+
 # Conciar for WordPress
 
 Booking pages, lead forms and WooCommerce sync for [Conciar](https://conciar.com) merchants.
