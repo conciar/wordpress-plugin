@@ -1,0 +1,99 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # The zip in a real WordPress with WooCommerce: the oldest versions the plugin says it supports,
+  # the ones most sites have (api.wordpress.org/stats, December 2026), and the newest.
+  test:
+    name: WordPress ${{ matrix.wordpress }}, WooCommerce ${{ matrix.woocommerce }}, PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { wordpress: '6.4', woocommerce: '8.2.0', php: '8.0' }
+          - { wordpress: '7.2', woocommerce: '11.4.1', php: '8.3' }
+          - { wordpress: latest, woocommerce: latest, php: '8.4' }
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: wordpress
+        ports: ['3306:3306']
+        options: --health-cmd="mysqladmin ping -proot" --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mysqli, sodium, gd, intl
+          tools: wp-cli
+          coverage: none
+
+      - name: PHP syntax
+        run: find . -name '*.php' -print0 | xargs -0 -n1 php -l
+
+      - run: scripts/build.sh v0.0.0
+
+      - name: Install it and use it
+        run: tests/smoke.sh "${{ matrix.wordpress }}" "${{ matrix.woocommerce }}"
+
+  # Pushed to main and the tests pass → the next version (scripts/next-version.sh): a tag and a
+  # GitHub release with conciar.zip. The newest one is always at
+  # https://github.com/conciar/wordpress-plugin/releases/latest/download/conciar.zip
+  # A commit message with [skip release] is tested only; it goes out with the next release.
+  release:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && !contains(github.event.head_commit.message, '[skip release]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # push the version tag and create the release
+    concurrency:
+      group: release
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # all commits and tags, to work out the next version
+
+      - name: Build the next version
+        id: version
+        run: |
+          tag="$(scripts/next-version.sh "$GITHUB_SHA")"
+          scripts/build.sh "$tag"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Version: $tag" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Tag and release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          previous="$(git describe --tags --abbrev=0 --match 'v[0-9]*.[0-9]*.[0-9]*' 2>/dev/null || true)"
+          {
+            echo "## Changes"
+            echo
+            git log --no-merges --format='- %s (%h)' "${previous:+$previous..}$GITHUB_SHA"
+          } > notes.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" -m "$TAG" "$GITHUB_SHA"
+          git push origin "refs/tags/$TAG"
+          gh release create "$TAG" dist/conciar.zip --title "$TAG" --notes-file notes.md --verify-tag \
+            || { git push origin ":refs/tags/$TAG"; exit 1; }

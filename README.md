@@ -1,8 +1,10 @@
 # Conciar for WordPress
 
-Booking pages, lead forms and WooCommerce sync for Conciar merchants. For users: `readme.txt`.
+Booking pages, lead forms and WooCommerce sync for [Conciar](https://conciar.com) merchants.
 
-Needs the `wordpress/v1` API of api-conciar (`app/WordPress`, `routes/wordpress_api_v1.php`).
+**[Download the newest version](https://github.com/conciar/wordpress-plugin/releases/latest/download/conciar.zip)**, then upload it in WordPress under Plugins → Add New Plugin → Upload Plugin. The [manual](https://docs.conciar.com/en/manage/wordpress) explains the rest.
+
+## Code
 
 | File | What it does |
 | --- | --- |
@@ -34,3 +36,19 @@ In `wp-config.php`:
 The API accepts `http://` sites only on localhost, `*.localhost` and `*.test`. Background work runs in
 Action Scheduler (WooCommerce → Status → Scheduled actions, group `conciar`); problems are in the
 WooCommerce logs, source `conciar`.
+
+## Tests and releases
+
+    scripts/build.sh v0.0.0
+    tests/smoke.sh latest latest
+
+The second installs the zip in a fresh WordPress and needs PHP, wp-cli and an empty MySQL database
+(`DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`).
+
+Every push to `main` that passes becomes the next version, with a tag and a release: `feat:` raises the
+minor version, `feat!:` the major, anything else the patch. Add `[skip release]` to the commit message
+to leave it for the next one. The version numbers in the files are filled in by `scripts/build.sh`.
+
+## License
+
+GPL-2.0-or-later, see `LICENSE`.
