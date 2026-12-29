@@ -19,6 +19,7 @@ class Plugin {
 			if ( Account::feature( 'orders' ) ) {
 				Woo\Outbox::install();
 				Woo\Orders::init();
+				Woo\Payments::init();
 			}
 			if ( Account::feature( 'catalogue' ) ) {
 				Woo\Stock::init();
@@ -30,6 +31,9 @@ class Plugin {
 	public static function deactivate() {
 		wp_clear_scheduled_hook( Account::CRON );
 		self::unschedule();
+		if ( function_exists( 'as_unschedule_all_actions' ) ) {
+			as_unschedule_all_actions( '', array(), 'conciar-payments' );
+		}
 	}
 
 	/** Stops the WooCommerce background work. */

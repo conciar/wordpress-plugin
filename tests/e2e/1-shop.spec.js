@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { connect, openConciar, runBackgroundWork, stockOf, wp } from './wordpress.js'
+import { connect, fillAddress, openConciar, runBackgroundWork, stockOf, wp } from './wordpress.js'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -27,12 +27,7 @@ test('a customer orders two', async ({ page }) => {
   await expect(page.getByText(/added to your cart/).first()).toBeVisible()
 
   await page.goto('/checkout/')
-  await page.getByLabel('Email address').fill('ann@example.test')
-  await page.getByLabel('First name').fill('Ann')
-  await page.getByLabel('Last name').fill('Tester')
-  await page.getByLabel('Address', { exact: true }).fill('Dam 1')
-  await page.getByLabel('Postal code').fill('1012 JS')
-  await page.getByLabel('City').fill('Amsterdam')
+  await fillAddress(page)
   await page.getByRole('button', { name: 'Place order' }).click()
   await expect(page).toHaveURL(/order-received\/\d+/, { timeout: 30_000 })
   order = page.url().match(/order-received\/(\d+)/)[1]

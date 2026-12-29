@@ -9,6 +9,7 @@ use Conciar\Plugin;
 use Conciar\Vault;
 use Conciar\Woo\Catalogue;
 use Conciar\Woo\Outbox;
+use Conciar\Woo\Payments;
 use Conciar\Woo\Stock;
 
 function same( $expected, $actual, $what ) {
@@ -28,7 +29,7 @@ if ( 'connect' === $args[0] ) {
 			'organization'   => array( 'guid' => 'test-guid', 'name' => 'Test <Shop>', 'currency' => 'EUR' ),
 			'connected_by'   => 'merchant@example.test',
 			'packages'       => array( 'store', 'hotel', 'professional' ),
-			'features'       => array( 'catalogue' => true, 'orders' => true ),
+			'features'       => array( 'catalogue' => true, 'orders' => true, 'payments' => true ),
 			'lead_forms'     => array( array( 'id' => 7, 'name' => 'Ask us' ) ),
 			'sales_channels' => array(),
 		)
@@ -67,7 +68,7 @@ add_filter(
 			'products' => array( 'products' => array( $item, $tee ), 'next' => null ),
 			'stock'    => array( 'stock' => array( array( 'type' => 'product', 'id' => 1, 'available' => $conciar['available'] ) ), 'next' => time() . '.0', 'more' => false ),
 			'orders'   => array( 'reference' => 'ORD-1', 'status' => 'paid' ),
-		)[ $path ] ?? array();
+		)[ $path ] ?? ( 0 === strpos( $path, 'payments' ) ? $conciar['payment'] : array() );
 		return array( 'headers' => array(), 'body' => wp_json_encode( $answer ), 'response' => array( 'code' => 200, 'message' => 'OK' ), 'cookies' => array(), 'filename' => null );
 	},
 	10,
@@ -108,6 +109,49 @@ same( 1, count( $sent['orders'] ), 'an unchanged order is not sent again' );
 $conciar['available'] = 4;
 Stock::pull();
 same( 4, $vase()->get_stock_quantity(), 'a sale at the till lowers the shop' );
+
+// Paying through Conciar.
+update_option( 'woocommerce_conciar_settings', array( 'enabled' => 'yes' ) );
+WC()->payment_gateways()->init();
+$gateway = WC()->payment_gateways()->payment_gateways()['conciar'];
+same( true, $gateway->is_available(), 'customers can pay through Conciar' );
+$checkout = static function () use ( &$conciar, $gateway ) {
+	$order = wc_create_order();
+	$item  = new WC_Order_Item_Fee();
+	$item->set_props( array( 'name' => 'Work', 'amount' => 10, 'total' => 10, 'tax_status' => 'none' ) );
+	$order->add_item( $item );
+	$order->set_payment_method( $gateway );
+	$order->calculate_totals( false );
+	$order->save();
+	$conciar['payment'] = array( 'id' => 'pay-' . $order->get_id(), 'external_id' => $order->get_id(), 'order_key' => $order->get_order_key(), 'state' => 'open', 'pending' => false, 'amount' => 10.0, 'currency' => 'EUR', 'payment_url' => 'https://pay.example.test/i/1', 'reference' => 'tr_1', 'method' => 'iDEAL', 'refunded' => 0 );
+	same( 'https://pay.example.test/i/1', $gateway->process_payment( $order->get_id() )['redirect'], 'the customer goes to the payment page' );
+	return $order->get_id();
+};
+$first  = $checkout();
+$second = $checkout();
+same( array( true, true ), array( as_has_scheduled_action( Payments::CHECK, array( $first, 0 ), Payments::GROUP ), as_has_scheduled_action( Payments::CHECK, array( $second, 0 ), Payments::GROUP ) ), 'every unpaid order is looked at again' );
+Payments::check( $second, 0 );
+same( array( 'pending', true ), array( wc_get_order( $second )->get_status(), as_has_scheduled_action( Payments::CHECK, array( $second, 1 ), Payments::GROUP ) ), 'an open payment is looked at later' );
+$conciar['payment']['state'] = 'paid';
+Payments::sync( $first );
+same( 'pending', wc_get_order( $first )->get_status(), 'the payment of one order does not pay another' );
+Payments::check( $second, 1 );
+Payments::sync( $second );
+$paid = wc_get_order( $second );
+same( array( true, 'tr_1' ), array( $paid->is_paid(), $paid->get_transaction_id() ), 'a paid order is paid' );
+same( 1, count( array_filter( wc_get_order_notes( array( 'order_id' => $second ) ), static fn ( $note ) => false !== strpos( $note->content, 'iDEAL' ) ) ), 'and only once' );
+
+$conciar['down'] = true;
+same( true, is_wp_error( $gateway->process_refund( $second, 4 ) ), 'a refund without an answer fails' );
+$conciar['down'] = false;
+same( true, $gateway->process_refund( $second, 4 ), 'and can be tried again' );
+same( true, $gateway->process_refund( $second, 6 ), 'the rest is refunded' );
+same( array( 4, 10 ), array_column( $sent[ "payments/pay-$second/refund" ], 'total' ), 'refunds are sent as totals' );
+
+$third = $checkout();
+$conciar['payment'] = array_merge( $conciar['payment'], array( 'state' => 'paid', 'amount' => 5.0 ) );
+Payments::sync( $third );
+same( 'on-hold', wc_get_order( $third )->get_status(), 'another amount than the order waits for the merchant' );
 
 // Someone corrects the stock by hand.
 $product = $vase();

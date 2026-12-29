@@ -54,7 +54,7 @@ class Admin {
 		if ( function_exists( 'wp_add_privacy_policy_content' ) ) {
 			wp_add_privacy_policy_content(
 				'Conciar',
-				'<p>' . esc_html__( 'Bookings and forms on this site are handled by Conciar (conciar.com): what you fill in there goes to Conciar, and the window is loaded from widget.conciar.com. When you order in our shop, your name, your order and any note you add are also stored in Conciar, which we use for our administration and stock.', 'conciar' ) . '</p>'
+				'<p>' . esc_html__( 'Bookings and forms on this site are handled by Conciar (conciar.com): what you fill in there goes to Conciar, and the window is loaded from widget.conciar.com. When you order in our shop, your name, your order and any note you add are also stored in Conciar, which we use for our administration and stock. When you choose to pay through Conciar, your name and your order go there before you pay, and you pay on pay.conciar.com with the payment provider we use.', 'conciar' ) . '</p>'
 			);
 		}
 	}
@@ -266,6 +266,19 @@ class Admin {
 			echo '<p class="description">' . esc_html__( 'Always on while products are in sync: otherwise the stock would be wrong.', 'conciar' ) . '</p>';
 		}
 		echo '<p><button class="button button-primary">' . esc_html__( 'Save', 'conciar' ) . '</button></p></form>';
+
+		echo '<h3>' . esc_html__( 'Online payments', 'conciar' ) . '</h3><p>';
+		if ( Account::feature( 'payments' ) ) {
+			printf(
+				'%s <a href="%s">%s</a>',
+				esc_html__( 'Customers can pay with the methods you have in Conciar, at your own Mollie or Buckaroo account.', 'conciar' ),
+				esc_url( admin_url( 'admin.php?page=wc-settings&tab=checkout&section=conciar' ) ),
+				esc_html__( 'Payment settings', 'conciar' )
+			);
+		} else {
+			esc_html_e( 'To let customers pay with iDEAL, card or another method, set up Mollie or Buckaroo in my.conciar.com under Settings, Payments. Then choose "Check for changes" above.', 'conciar' );
+		}
+		echo '</p>';
 
 		if ( $owner && Account::feature( 'catalogue' ) ) {
 			$run = get_option( Woo\Catalogue::RUN );

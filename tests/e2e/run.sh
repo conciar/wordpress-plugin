@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # Tries the plugin in a real browser, on a real WordPress with WooCommerce, against a Conciar API on
-# this computer. Usage: tests/e2e/run.sh [playwright options]   Settings: tests/e2e/.env
+# this computer. Usage: tests/e2e/run.sh [playwright options]   Settings: tests/e2e/.env (or ENV_FILE)
 set -euo pipefail
 cd "$(dirname "$0")"
 
-[ -f .env ] || { echo "Copy tests/e2e/.env.example to tests/e2e/.env and fill it in first." >&2; exit 1; }
-set -a; . ./.env; set +a
-export CONCIAR_API_HOST
+env="${ENV_FILE:-./.env}"
+[ -f "$env" ] || { echo "Copy tests/e2e/.env.example to tests/e2e/.env and fill it in first." >&2; exit 1; }
+set -a; . "$env"; set +a
+export CONCIAR_API_HOST SITE_PORT="${SITE_PORT:-8096}" WIDGET_PORT="${WIDGET_PORT:-8097}"
 CONCIAR_API_HOST="$(sed -E 's#^https?://([^/:]+).*#\1#' <<< "$CONCIAR_API_URL")"
 case "$CONCIAR_API_HOST" in
     localhost | 127.0.0.1 | *.local | *.test) ;;
@@ -23,7 +24,7 @@ if [ ! -f local/widget/conciar-widget.iife.js ] || [ -n "${REBUILD_WIDGET:-}" ];
     widget="$PWD/local/widget"
     (
         cd "$CONCIAR_WIDGET_DIR"
-        export VITE_WIDGET_URL=http://localhost:8097 VITE_API_BASE_URL="$CONCIAR_API_URL/widget/v1"
+        export VITE_WIDGET_URL="http://localhost:$WIDGET_PORT" VITE_API_BASE_URL="$CONCIAR_API_URL/widget/v1"
         npx vite build --outDir "$widget" --emptyOutDir
         npx vite build --mode embed --outDir "$widget" --emptyOutDir false
     )
@@ -39,7 +40,7 @@ compose up -d --wait db wordpress cli
 for _ in $(seq 30); do compose exec -T cli test -f wp-config.php && break; sleep 1; done
 
 wp core install \
-    --url=http://localhost:8096 --title='Test shop' --admin_user=admin --admin_password=admin --admin_email=admin@example.test --skip-email
+    --url="http://localhost:$SITE_PORT" --title='Test shop' --admin_user=admin --admin_password=admin --admin_email=admin@example.test --skip-email
 wp plugin install woocommerce \
     ${WOOCOMMERCE_VERSION:+--version="$WOOCOMMERCE_VERSION"} --activate --quiet
 # WooCommerce sends the first admin request to its setup wizard, which would end the next command.

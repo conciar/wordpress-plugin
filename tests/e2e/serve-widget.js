@@ -12,4 +12,4 @@ createServer(async (request, response) => {
   let body = await readFile(file).catch(() => null)
   if (!body) body = await readFile((file = join(root, 'index.html')))
   response.writeHead(200, { 'Content-Type': types[extname(file)] ?? 'application/octet-stream' }).end(body)
-}).listen(8097, '127.0.0.1')
+}).listen(process.env.WIDGET_PORT ?? 8097, '127.0.0.1')

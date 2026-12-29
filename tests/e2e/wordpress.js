@@ -47,7 +47,21 @@ export const connect = async (page, business) => {
   await page.getByLabel(business).check()
   await page.getByRole('button', { name: 'Allow' }).click()
 
-  await expect(page).toHaveURL(/localhost:8096\/wp-admin/)
+  await expect(page).toHaveURL(new RegExp(`localhost:${process.env.SITE_PORT}/wp-admin`))
   await expect(page.getByRole('heading', { name: business })).toBeVisible()
   writeFileSync(session, JSON.stringify(await page.context().cookies(process.env.CONCIAR_API_URL)))
+}
+
+/** The customer at the block checkout. */
+export const fillAddress = async (page) => {
+  await page.getByLabel('Email address').fill('ann@example.test')
+  await page.getByLabel('First name').fill('Ann')
+  await page.getByLabel('Last name').fill('Tester')
+  await page.getByLabel('Address', { exact: true }).fill('Dam 1')
+  await page.getByLabel('Postal code').fill('1012 JS')
+  await page.getByLabel('City').fill('Amsterdam')
+  await page.getByLabel('City').blur()
+  // WooCommerce refuses an order while it is still saving the address.
+  await page.waitForTimeout(1500)
+  await page.waitForLoadState('networkidle')
 }
