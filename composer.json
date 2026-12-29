@@ -1,0 +1,21 @@
+{
+    "name": "conciar/wordpress-plugin",
+    "description": "Connects WordPress and WooCommerce to Conciar: booking pages, lead forms, products, stock, orders and payments.",
+    "type": "wordpress-plugin",
+    "license": "GPL-2.0-or-later",
+    "keywords": ["wordpress", "woocommerce", "conciar", "booking", "stock"],
+    "homepage": "https://conciar.com",
+    "authors": [{ "name": "Conciar", "email": "info@conciar.com", "homepage": "https://conciar.com" }],
+    "support": {
+        "docs": "https://docs.conciar.com/en/manage/wordpress",
+        "issues": "https://github.com/conciar/wordpress-plugin/issues",
+        "source": "https://github.com/conciar/wordpress-plugin"
+    },
+    "require": {
+        "php": ">=8.0",
+        "composer/installers": "^1.12 || ^2.0"
+    },
+    "extra": {
+        "installer-name": "conciar"
+    }
+}

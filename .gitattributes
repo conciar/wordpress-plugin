@@ -1,0 +1,8 @@
+# Not part of the plugin, so left out when Composer installs it.
+/.gitattributes   export-ignore
+/.github          export-ignore
+/.gitignore       export-ignore
+/.wordpress-org   export-ignore
+/README.md        export-ignore
+/scripts          export-ignore
+/tests            export-ignore

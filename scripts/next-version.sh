@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prints the next version tag for a commit, from the latest v* tag before it and the commit
+# Prints the next version tag for a commit, from the highest v* tag and the commit
 # subjects since then (semantic versioning, Conventional Commits style):
 #   "feat!: …", "fix(x)!: …" or "BREAKING CHANGE" in a body → major  (v1.4.2 → v2.0.0)
 #   "feat: …" / "feat(x): …"                                 → minor  (v1.4.2 → v1.5.0)
@@ -8,7 +8,8 @@
 set -euo pipefail
 
 target="${1:-HEAD}"
-last="$(git describe --tags --abbrev=0 --match 'v[0-9]*.[0-9]*.[0-9]*' "$target" 2>/dev/null || true)"
+# Not "git describe": a tag is on a commit of its own next to main (see "Tag and release").
+last="$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | sed -n 1p)"
 
 if [ -z "$last" ]; then
     echo "v1.0.0"
